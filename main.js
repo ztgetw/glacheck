@@ -604,6 +604,36 @@ const notify = async (notice) => {
         console.log(`[通知 ${channelNo}] 接口完整响应: ${JSON.stringify(result)}`)
         if (result.errcode !== 0) throw new Error(`${result.errmsg} (errcode=${result.errcode})`)
         console.log(`[通知 ${channelNo}] ✅ 企业微信推送成功`)
+        
+      } else if (option.startsWith('meow:')) {
+        channelType = 'MeoW'
+        const nickname = option.slice('meow:'.length).trim()
+
+        if (!nickname) {
+          throw new Error('未填写 MeoW 昵称')
+        }
+
+        const res = await fetch(
+          `https://api.chuckfang.com/${encodeURIComponent(nickname)}`,
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              title: 'GLaDOS 自动签到',
+              msg: notice.join('\n'),
+            }),
+          }
+        )
+
+        const result = await res.json()
+        if (!res.ok || result.status !== 200) {
+          throw new Error(
+            `MeoW 推送失败: ${result.msg || result.message || '未知错误'} (status=${result.status})`
+          )
+        }
+
+        console.log(`[通知 ${channelNo}] ✅ MeoW 推送成功`)
+
       } else {
         channelType = '默认PushPlus(兼容旧格式)'
         console.log(`\n[通知 ${channelNo}] 未识别渠道前缀，使用 ${channelType}`)
